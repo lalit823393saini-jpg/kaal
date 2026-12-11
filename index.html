@@ -623,6 +623,11 @@ body.compactView canvas#c{border-radius:4px;box-shadow:0 0 0 1px rgba(251,239,22
     <button data-spawn="zombie">Zombie</button>
     <button data-spawn="runner">Runner</button>
     <button data-spawn="bloater">Bloater</button>
+    <button data-spawn="wraith">Shadow Wraith</button>
+    <button data-spawn="shaman">Storm Shaman</button>
+    <button data-spawn="master">Blade Master</button>
+    <button data-spawn="warlord">Oni Warlord</button>
+    <button data-spawn="juggernaut">Iron Juggernaut</button>
   </div>
   <div class="sub">Bosses</div>
   <div class="spawnGrid">
@@ -631,7 +636,8 @@ body.compactView canvas#c{border-radius:4px;box-shadow:0 0 0 1px rgba(251,239,22
     <button class="bs" data-spawn="ogre">Gorath</button>
     <button class="bs" data-spawn="asura">Asura</button>
     <button class="bs" data-spawn="abom">Abomination</button>
-    <button class="bs" data-spawn="yama" style="grid-column:1/-1">Yama (mega boss)</button>
+    <button class="bs" data-spawn="raijin">Raijin</button>
+    <button class="bs" data-spawn="yama">Yama (mega boss)</button>
   </div>
   <div class="sub">How many</div>
   <div class="cntRow" id="cntRow"></div>
@@ -725,6 +731,7 @@ body.compactView canvas#c{border-radius:4px;box-shadow:0 0 0 1px rgba(251,239,22
     <b>A</b><b>D</b> move &nbsp; <b>W</b>/<b>Space</b> jump &nbsp; <b>J</b>/click slash &nbsp; <b>K</b>/right-click block &nbsp; <b>L</b> dash<br>
     <b>Shift</b> hold to slow time &nbsp; <b>E</b> toggle slow time &nbsp; <b>Esc</b> pause &nbsp; <b>P</b> dodge every attack (on/off) &nbsp; <b>T</b> cinematic follow cam (on/off) &nbsp; Shadow Legion: <b>Alt</b> raise the shadows of the fallen, <b>R + A</b> call your kept shadows to stand behind you, <b>R + D</b> in front of you, <b>Q</b> let them fight, <b>B</b> send them into the dark, <b>X</b> Shadow Exchange, hold <b>C</b> Ruler's Authority, <b>G</b> show / hide shadow names, <b>V</b> Monarch form, <b>I</b> Shadow Realm (merge shadows there), <b>2</b> Shadow Forge (shadows into weapons & armour you draw)<br>
     <b>1</b>–<b>5</b> breathing forms (the Fourth and Fifth Forms unlock once every Body upgrade is maxed) &nbsp; <b>Q</b> throw kunai &nbsp; <b>R</b> shadow clone<br>
+    <b>B</b> Awaken: fill the gold gauge by fighting, then go to the next level for 12 s (+35% damage, faster, forms cost half). &nbsp; In the air: <b>S</b> + <b>J</b> Plunging Strike, <b>J</b> Aerial Cyclone. &nbsp; The fourth hit of a sword combo throws a Crescent Wave.<br>
     <b>L</b> then <b>J</b> Dash Slash: dash, then slash to cut up to 6 enemies within 10 m. 10 s cooldown.<br>
     <b>H</b> switch between your sword and your fists (after buying Iron Fists in the Dojo).<br>
     <b>G</b> fire your gun (Dojo &gt; Firearms). Guns reload on their own when empty. The Hand Cannon fires while you hold G.<br>
@@ -4404,7 +4411,7 @@ function drawFoeTalk(){
 }
 function startShadow(){
   G.mode = 'shadow'; G.level = 0; G.diff = diffFor(3);
-  G.shadowTheme = ((G.shadowTheme ?? -1) + 1) % 4; G.theme = THEME_ORDER[G.shadowTheme];
+  G.shadowTheme = ((G.shadowTheme ?? -1) + 1) % THEME_ORDER.length; G.theme = THEME_ORDER[G.shadowTheme];
   G.worldW = 6400; resetCommon();
   G.allies = []; G.corpses = []; G.shadowS = { spawnT:2, syncT:1 }; G.stored = []; for (const d of SV.legion || []) G.stored.push(normalizeShadow({ ...d }));   /* one by one, so no two named shadows share a name */ G.legionB = legionBonusOf(G.stored); G.legionMode = 'guard'; makeGates(); G.dungeon = null; G.city = null; G.crystals = [];
   setTimeout(() => { if (G.mode === 'shadow' && G.gates && !G.gates.length) newGate(); }, 1500);   // the first gate opens soon after you arrive   // shadows that sank are kept here, ready to be called back
@@ -5944,7 +5951,7 @@ function drawVehicle(V, riding){
 }
 /* Blitz: 90 seconds, enemies never stop, every kill adds a second */
 function startBlitz(){
-  G.mode='blitz'; G.level=0; G.nightmare=false; G.theme = THEME_ORDER[(Math.random()*4)|0];
+  G.mode='blitz'; G.level=0; G.nightmare=false; G.theme = THEME_ORDER[(Math.random()*THEME_ORDER.length)|0];
   G.worldW = 2400; G.diff = diffFor(4); resetCommon();
   G.blitz = { left:90, score:0, kills:0, spawnT:0.4, diffL:4, elapsed:0, over:false, warned:false };
   G.P.x = G.worldW/2; G.camX = clamp(G.P.x - VW*0.42, 0, G.worldW - VW);
@@ -5973,7 +5980,7 @@ function blitzTick(dt){
   }
 }
 function startFree(){
-  G.mode='free'; G.level=0; G.diff=diffFor(+fd.value); G.theme = THEME_ORDER[G.freeTheme % 4];
+  G.mode='free'; G.level=0; G.diff=diffFor(+fd.value); G.theme = THEME_ORDER[G.freeTheme % THEME_ORDER.length];
   G.worldW = 2600; resetCommon();
   for (let i=0;i<3;i++) G.E.push(makeEnemy('grunt', 900+i*160, G.diff, false));
   toast('Free mode', 1.2);
@@ -6001,7 +6008,7 @@ function nextSurvWave(){
   const SU = G.surv; SU.wave++; const w = SU.wave;
   const L = Math.min(20, 1 + Math.floor(w*0.85));
   G.diff = diffFor(L);
-  const th = THEME_ORDER[Math.floor((w-1)/5) % 4];
+  const th = THEME_ORDER[Math.floor((w-1)/5) % THEME_ORDER.length];
   if (th !== G.theme){ G.theme = th; toast(THEMES[th].name, 1.5); }
   let list;
   if (w % 5 === 0) list = [BOSS_LIST[(w/5 - 1) % 4], 'grunt', 'archer'];
@@ -16299,7 +16306,7 @@ $('pDodge').onclick = () => { const m = dodgeMode(); SV.set.dodge = m === 'attac
 $('goBoard').onclick = () => { setScreen('board'); renderBoard(); };
 $('bBack').onclick = () => setScreen('modes');
 $('bPlay').onclick = startSurvival;
-$('placeBtn').onclick = (ev) => { G.freeTheme = (G.freeTheme + 1) % 4; G.theme = THEME_ORDER[G.freeTheme]; ev.target.textContent = 'Place: ' + THEMES[G.theme].name; ev.target.blur(); };
+$('placeBtn').onclick = (ev) => { G.freeTheme = (G.freeTheme + 1) % THEME_ORDER.length; G.theme = THEME_ORDER[G.freeTheme]; ev.target.textContent = 'Place: ' + THEMES[G.theme].name; ev.target.blur(); };
 
 /* =========================================================
    ONLINE DUEL
@@ -18942,6 +18949,653 @@ render = function(){
     g.addColorStop(0, 'rgba(120,0,20,0)'); g.addColorStop(0.6, `rgba(140,0,22,${(0.18 + 0.25*pulse)*k})`); g.addColorStop(1, `rgba(170,0,28,${(0.5 + 0.35*pulse)*k})`);
     ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH); ctx.restore();
   } catch(e){}
+};
+
+/* =========================================================
+   NEXT LEVEL: three new breathing styles, Awakening, new sword moves, five elite enemies,
+   a new boss (Raijin), three new places and richer skies and foregrounds for every place.
+   ========================================================= */
+const NX = { proj:[], zones:[], marks:[], strikes:[], later:[], awk:0, awkT:0, hits:0, lastT:0, birds:null, lanterns:null, fg:null, sky:{ flash:0, boltT:3, bolt:null, star:null, starT:4 } };
+const NX_DT = () => { const d = clamp(G.time - NX.lastT, 0, 0.05); NX.lastT = G.time; return d; };
+const nxFoes = () => G.E.filter(e => !e.dead && !e.vanish);
+const nxLater = (t, fn) => NX.later.push({ t, fn });
+
+/* ---------- three new styles ---------- */
+Object.assign(STYLES, {
+  sakura:{ name:'Sakura Breathing', col:'#FF8FC0', price:3000, unlock:18, pass:'Every 5th hit sends a petal blade flying forward',
+    forms:[['Petal Flurry',28],['Blossom Spiral',40],['Falling Petals',50],['Crimson Bloom',55],['Thousand Sakura Storm',90]],
+    desc:'The cherry blossom style. Light, fast and beautiful: six cuts in a blink, a rising spiral, blades of petals falling from the sky, flowers that bloom inside your enemies, and a storm of a thousand petals.' },
+  void:{ name:'Void Breathing', col:'#8A5CFF', price:4500, unlock:22, pass:'Your hits drag enemies toward you, and you deal +15% to bosses',
+    forms:[['Event Horizon',30],['Gravity Well',45],['Starfall Step',45],['Rift Lances',55],['Big Crunch',100]],
+    desc:'The style of empty space. Cut through them and they collapse a moment later, open a black hole, fall on them like a star, fire lances out of tears in the air, and crush the whole field into one point.' },
+  dragon:{ name:'Dragon Breathing', col:'#3FE0FF', price:6000, unlock:26, pass:'Hits can call a lightning dragon bite',
+    forms:[['Dragon Claw',30],['Ascending Dragon',45],['Dragon Roar',50],['Coiling Dragon',60],['Heavenly Dragon Descent',115]],
+    desc:'The thunder dragon’s style, the strongest of the new breaths. Claws of lightning, a rising dragon that throws them into the sky, a roar that stuns, a dragon of light that coils through the field, and the dragon of heaven itself.' }
+});
+Object.assign(STYLE_FX, {
+  sakura:{ cols:['#FF8FC0','#FFD1E3','#FFFFFF'], edge:'#FFFFFF' },
+  void:  { cols:['#8A5CFF','#2A0F5C','#E6DCFF'], edge:'#E6DCFF' },
+  dragon:{ cols:['#3FE0FF','#B8F6FF','#FFD84A'], edge:'#FFFFFF' }
+});
+Object.assign(FORM_DESC, {
+  sakura1:'Six cuts in a blink as you glide forward, the last one throws them back in a burst of petals.',
+  sakura2:'Spin up into the air in a spiral of blossoms, throwing everyone near you up with you.',
+  sakura3:'Blades of petals fall like rain on the ground ahead for almost two seconds.',
+  sakura4:'Every enemy near you is marked with a flower. A moment later the flowers bloom and burst.',
+  sakura5:'You become the eye of a storm of petals. It cuts everything around you, drags them in, then throws them all away.',
+  void1:'Step through space to the far side of them. A moment later everyone you passed collapses inward.',
+  void2:'Open a black hole in front of you. It drags enemies in, grinds them, then bursts.',
+  void3:'Vanish and fall on the nearest enemy from high above like a star.',
+  void4:'Tears open in the air behind you and fire six lances of void that pierce everything in a line.',
+  void5:'Crush the field: everything is pulled into a single point, then the point explodes.',
+  dragon1:'Three claws of lightning rake forward.',
+  dragon2:'A rising cut that throws enemies high into the air while a dragon of lightning climbs with you.',
+  dragon3:'A roar that stuns every enemy in front of you and throws them back.',
+  dragon4:'A dragon of light leaves your blade, coils through the field, and comes back to you.',
+  dragon5:'Leap into the sky and come down with the dragon of heaven. It strikes everything on screen.'
+});
+for (const [n, src] of [['sakura1','tide1'],['sakura2','ember2'],['sakura3','tide4'],['sakura4','gale1'],['sakura5','tide5'],
+  ['void1','storm1'],['void2','tide4'],['void3','storm3'],['void4','kaal4'],['void5','storm4'],
+  ['dragon1','gale3'],['dragon2','ember1'],['dragon3','sun4'],['dragon4','blood1'],['dragon5','sun2']]){
+  if (FORM_MAP[src]) FORM_MAP[n] = FORM_MAP[src];
+  if (FORM_CHOREO[src]) FORM_CHOREO[n] = FORM_CHOREO[src];
+}
+STYLE_BREATH.sakura = STYLE_BREATH.gale; STYLE_BREATH.void = STYLE_BREATH.shadow; STYLE_BREATH.dragon = STYLE_BREATH.storm;
+STYLE_BODY.sakura = STYLE_BODY.gale; STYLE_BODY.void = STYLE_BODY.shadow; STYLE_BODY.dragon = STYLE_BODY.storm;
+SFX.sakura = t => { [784, 988, 1175, 1568].forEach((f, i) => tn(t + i*0.04, 0.5, 'sine', f, f*1.01, 0.07, 0.02)); nz(t, 0.4, 'bandpass', 2400, 4200, 0.12, 2, 0.05); };
+SFX.void = t => { tn(t, 0.7, 'sine', 160, 38, 0.35, 0.02); nz(t, 0.6, 'lowpass', 1200, 90, 0.3, 1, 0.1); tn(t + 0.1, 0.5, 'triangle', 660, 220, 0.05, 0.05); };
+SFX.dragon = t => { tn(t, 0.6, 'sawtooth', 110, 55, 0.16, 0.02); nz(t, 0.25, 'highpass', 2600, 1600, 0.45); nz(t + 0.05, 0.5, 'bandpass', 700, 220, 0.35, 0.8, 0.02); tn(t, 0.35, 'square', 70, 40, 0.14); };
+SFX.roarD = t => { tn(t, 1.1, 'sawtooth', 95, 48, 0.22, 0.03); tn(t, 1.0, 'sawtooth', 142, 70, 0.12, 0.03); nz(t, 1.0, 'bandpass', 600, 240, 0.4, 0.7, 0.05); };
+SFX.awaken = t => { [131, 196, 262, 392, 523].forEach((f, i) => tn(t + i*0.06, 1.2, 'triangle', f, f*1.5, 0.1, 0.02)); tn(t, 1.0, 'sine', 50, 30, 0.5, 0.01); nz(t, 0.9, 'bandpass', 500, 3500, 0.3, 1, 0.05); };
+
+/* the new styles' aura and splash */
+const _nxAura = styleAura;
+styleAura = function(sid, P){
+  if (sid === 'sakura'){ if (Math.random() < 0.5) nxPetal(P.x - P.face*8 + rnd(-20, 20), P.y - rnd(10, 70), -P.face*rnd(40, 120), rnd(-40, 20), 0.9); return; }
+  if (sid === 'void'){ if (Math.random() < 0.5) emit(P.x, P.y - 34, { n:1, col:['#8A5CFF','#2A0F5C','#E6DCFF'], spd:60, size:5, life:0.6, kind:'mist', g:-0.25, jx:22, jy:28 }); return; }
+  if (sid === 'dragon'){ if (Math.random() < 0.5){ G.bolts.push({ x1:P.x + rnd(-24, 24), y1:P.y - 34 + rnd(-30, 30), x2:P.x + rnd(-44, 44), y2:P.y - 34 + rnd(-44, 44), col:'#3FE0FF', life:0.08, thin:true }); emit(P.x, P.y - 34, { n:1, col:['#3FE0FF','#FFD84A'], spd:200, size:2.5, life:0.3, kind:'spark', g:0 }); } return; }
+  return _nxAura(sid, P);
+};
+const _nxImpact = styleImpact;
+styleImpact = function(sid, x, y, big){
+  if (sid === 'sakura'){ for (let i = 0; i < (big ? 14 : 7); i++) nxPetal(x, y, rnd(-320, 320), rnd(-360, 80), 1); if (big) ringFx(x, y, 70, '#FFD1E3'); return; }
+  if (sid === 'void'){ emit(x, y, { n:big ? 18 : 9, col:STYLE_FX.void.cols, spd:big ? 360 : 220, size:4, life:0.5, kind:'spark', g:0 }); pxPush({ k:'implode', x, y, t:0, life:0.35, r:big ? 80 : 46 }); return; }
+  if (sid === 'dragon'){ for (let k = 0; k < (big ? 4 : 2); k++){ const a = rnd(0, 6.28), r = rnd(40, big ? 120 : 70); G.bolts.push({ x1:x, y1:y, x2:x + Math.cos(a)*r, y2:y + Math.sin(a)*r, col:'#3FE0FF', life:0.14, thin:true }); }
+    emit(x, y, { n:big ? 16 : 8, col:STYLE_FX.dragon.cols, spd:480, size:2.6, life:0.3, kind:'spark', g:0 }); return; }
+  return _nxImpact(sid, x, y, big);
+};
+function nxPetal(x, y, vx, vy, life){ pxPush({ k:'petal', x, y, vx, vy, rot:rnd(0, 6.28), vr:rnd(-8, 8), w:rnd(0, 6.28), t:0, life:life || 1.2, s:rnd(0.7, 1.3) }); }
+
+/* ---------- the fifteen new forms ---------- */
+const nxHitLine = (P, len, y, dmg, o, set) => { for (const e of G.E){ if (e.dead || set.has(e)) continue; const dx = (e.x - P.x)*P.face; if (dx > -20 && dx < len && Math.abs((e.y - 30*e.size) - y) < 60 + 20*e.size){ set.add(e); damageEnemy(e, dmg, o); } } };
+Object.assign(FORMS, {
+  /* ---- Sakura ---- */
+  sakura1:{ dur:0.6, pose:'flurry', start(P, F){ F.n = 0; F.tick = 0; },
+    update(P, dt, F){ P.vx = P.face*(F.n < 6 ? 470 : 160); F.tick -= dt;
+      if (F.tick <= 0 && F.n < 6){ F.tick = 0.085; F.n++; const last = F.n === 6;
+        areaHit(P.x + P.face*48, P.y - 36, last ? 92 : 76, 58, (last ? 40 : 15)*FM(), last ? { kb:320, stun:0.5, heavy:true, src:'form' } : { kb:40, src:'form' }, new Set());
+        pxPush({ k:'arc', x:P.x + P.face*40, y:P.y - 38, a:(F.n % 2 ? -0.6 : 0.6) + (P.face < 0 ? Math.PI : 0), r:52, t:0, life:0.18, col:'#FFD1E3' });
+        for (let i = 0; i < 3; i++) nxPetal(P.x + P.face*50, P.y - 40, P.face*rnd(80, 300), rnd(-200, 40), 0.9);
+        if (last){ ringFx(P.x + P.face*60, P.y - 40, 90, '#FF8FC0'); G.shake = Math.max(G.shake, 6); sfx('sakura'); } } } },
+  sakura2:{ dur:0.75, pose:'spin', start(P, F){ P.vy = -780; P.onG = false; P.inv = Math.max(P.inv, 0.55); F.tick = 0; sfx('whoosh'); },
+    update(P, dt, F){ P.vx *= 0.9; F.tick -= dt;
+      if (F.tick <= 0){ F.tick = 0.12; areaHit(P.x, P.y - 35, 98, 85, 18*FM(), { kb:60, launch:540, src:'form' }, new Set());
+        for (let i = 0; i < 6; i++){ const a = F.t*14 + i*1.05; nxPetal(P.x + Math.cos(a)*50, P.y - 40 + Math.sin(a)*24, Math.cos(a + 1.57)*240, -rnd(40, 160), 0.8); } } } },
+  sakura3:{ dur:0.5, pose:'cast', start(P, F){ NX.zones.push({ k:'petalrain', x:P.x + P.face*230, w:520, t:0, life:1.9, sp:0, dir:P.face, dmg:11*FM() }); sfx('sakura'); }, update(P){ P.vx *= 0.85; } },
+  sakura4:{ dur:0.6, pose:'swipe', start(P, F){
+      let i = 0; for (const e of nxFoes()){ if (Math.abs(e.x - P.x) < 480 && Math.abs(e.y - P.y) < 200){ NX.marks.push({ e, k:'bloom', t:0, at:0.85 + (i++)*0.07, dmg:66*FM() }); } }
+      sfx('sakura'); flash('#FF8FC0', 0.15); }, update(P){ P.vx *= 0.85; } },
+  sakura5:{ dur:2.2, pose:'spin', start(P, F){ P.inv = Math.max(P.inv, 2.4); F.tick = 0; F.fin = false; sfx('gale'); sfx('sakura', 0.1); },
+    update(P, dt, F){ P.vx = P.face*140; F.tick -= dt;
+      for (const e of nxFoes()){ const d = P.x - e.x; if (Math.abs(d) < 320 && !isBoss(e)) e.x += sign(d)*Math.min(Math.abs(d) - 30 > 0 ? 190*dt : 0, Math.abs(d)); }
+      if (F.tick <= 0){ F.tick = 0.1; areaHit(P.x, P.y - 50, 235, 140, 11*FM(), { kb:30, src:'form' }, new Set()); }
+      if (Math.random() < 0.9) for (let i = 0; i < 3; i++){ const a = rnd(0, 6.28), r = rnd(40, 230); nxPetal(P.x + Math.cos(a)*r, P.y - 60 + Math.sin(a)*90, -Math.sin(a)*420, Math.cos(a)*160 - 60, 0.7); }
+      if (!F.fin && F.t > F.dur - 0.08){ F.fin = true; areaHit(P.x, P.y - 50, 270, 160, 125*FM(), { kb:580, kbAway:true, heavy:true, src:'form', launch:620, stun:0.8 }, new Set());
+        flash('#FFD1E3', 0.45); ringFx(P.x, P.y - 50, 300, '#FF8FC0'); G.shake = Math.max(G.shake, 16); zoomPunch(1.08); sfx('boom'); sfx('sakura'); } } },
+  /* ---- Void ---- */
+  void1:{ dur:0.3, pose:'thrust', start(P, F){
+      const x0 = P.x, x1 = clamp(P.x + P.face*300, 30, G.worldW - 30), dmg = 62*FM();
+      for (const e of nxFoes()){ const dx = (e.x - x0)*P.face; if (dx > -10 && dx < Math.abs(x1 - x0) + 30 && Math.abs(e.y - P.y) < 100){ damageEnemy(e, 8*FM(), { kb:0, src:'form' }); NX.marks.push({ e, k:'collapse', t:0, at:0.38, dmg }); } }
+      pxPush({ k:'rift', x0, x1, y:P.y - 40, t:0, life:0.5 }); echoTrail(x0, x1, P); P.x = x1; P.inv = Math.max(P.inv, 0.4); P.vx = P.face*90; sfx('void'); flash('#8A5CFF', 0.22); G.shake = 5; },
+    update(){} },
+  void2:{ dur:0.5, pose:'cast', start(P, F){ NX.zones.push({ k:'hole', x:clamp(P.x + P.face*170, 40, G.worldW - 40), y:GROUND - 70, r:220, pull:260, t:0, life:2.6, tick:0, every:0.22, dmg:9*FM(), end:58*FM(), endR:160 }); sfx('void'); }, update(P){ P.vx *= 0.8; } },
+  void3:{ dur:1.3, pose:'slam', start(P, F){
+      let best = null, bd = 650; for (const e of nxFoes()){ const d = Math.abs(e.x - P.x); if (d < bd){ bd = d; best = e; } }
+      smoke(P.x, P.y - 40, 12); if (best){ P.face = sign(best.x - P.x) || P.face; P.x = clamp(best.x - P.face*12, 30, G.worldW - 30); }
+      P.y = GROUND - 340; P.vy = -150; P.onG = false; F.phase = 'up'; P.inv = Math.max(P.inv, 1.3); sfx('void'); pxPush({ k:'implode', x:P.x, y:P.y - 40, t:0, life:0.4, r:90 }); },
+    update(P, dt, F){ P.vx *= 0.85;
+      if (F.phase === 'up' && F.t > 0.2){ F.phase = 'down'; P.vy = 1950; }
+      if (F.phase === 'down' && !P.onG && Math.random() < 0.8) emit(P.x, P.y - 40, { n:2, col:STYLE_FX.void.cols, spd:60, size:5, life:0.4, kind:'mist', g:-0.6 });
+      if (F.phase === 'down' && P.onG && !F.done){ F.done = true;
+        areaHit(P.x, P.y - 25, 190, 75, 88*FM(), { kb:380, kbAway:true, src:'form', stun:0.8, heavy:true }, F.set);
+        pxPush({ k:'implode', x:P.x, y:P.y - 20, t:0, life:0.5, r:200 }); ringFx(P.x, P.y, 220, '#8A5CFF', true); cracks(P.x, 200, '#8A5CFF');
+        G.shake = 15; G.hitstop = 0.08; zoomPunch(1.08); flash('#E6DCFF', 0.35); sfx('boom'); sfx('void'); vib(70); } } },
+  void4:{ dur:0.8, pose:'cast', start(P, F){ F.n = 0; F.tick = 0.08; sfx('void'); },
+    update(P, dt, F){ P.vx *= 0.8; F.tick -= dt;
+      if (F.tick <= 0 && F.n < 6){ F.tick = 0.09; const k = F.n++, y = P.y - 30 - (k % 3)*26 - (k > 2 ? 10 : 0), x = P.x - P.face*(30 + (k % 2)*22);
+        pxPush({ k:'tear', x, y, t:0, life:0.5 });
+        NX.proj.push({ k:'lance', x, y, vx:P.face*1350, vy:0, t:0, life:0.8, r:26, dmg:38*FM(), o:{ kb:160, src:'form', stun:0.3, dir:P.face }, set:new Set() }); sfx('swish'); } } },
+  void5:{ dur:1.9, pose:'cast', start(P, F){ P.inv = Math.max(P.inv, 2.1);
+      NX.zones.push({ k:'crunch', x:clamp(P.x + P.face*210, 40, G.worldW - 40), y:GROUND - 130, r:900, pull:540, t:0, life:1.7, tick:0, every:0.15, dmg:6*FM(), end:195*FM(), endR:340 });
+      flash('#2A0F5C', 0.35); sfx('void'); sfx('slowIn', 0.1); }, update(P){ P.vx = 0; } },
+  /* ---- Dragon ---- */
+  dragon1:{ dur:0.45, pose:'swipe', update(P, dt, F){ P.vx = P.face*(F.t < 0.15 ? 320 : 60);
+      if (F.t >= 0.12 && !F.shot){ F.shot = true;
+        for (let k = -1; k <= 1; k++){ const y = P.y - 40 + k*20; nxHitLine(P, 230, y, 24*FM(), { kb:180, src:'form', stun:0.25, dir:P.face }, new Set());
+          pxPush({ k:'claw', x:P.x + P.face*20, y, dir:P.face, len:240, t:0, life:0.3 }); bolt(P.x + P.face*30, y, P.x + P.face*230, y + rnd(-8, 8), '#3FE0FF'); }
+        G.shake = Math.max(G.shake, 6); sfx('dragon'); } } },
+  dragon2:{ dur:0.6, pose:'up', start(P, F){ P.vy = -980; P.onG = false; sfx('dragon'); pxPush({ k:'twister', x:P.x, y:GROUND, t:0, life:0.6 }); },
+    update(P, dt, F){ P.vx *= 0.9; if (F.t < 0.32) areaHit(P.x + P.face*28, P.y - 50, 88, 115, 48*FM(), { kb:40, launch:840, src:'form', stun:0.6 }, F.set);
+      if (Math.random() < 0.6) G.bolts.push({ x1:P.x + rnd(-30, 30), y1:P.y + rnd(0, 60), x2:P.x + rnd(-30, 30), y2:P.y - 80, col:'#3FE0FF', life:0.1, thin:true }); } },
+  dragon3:{ dur:0.7, pose:'cast', update(P, dt, F){ P.vx *= 0.8;
+      if (F.t >= 0.25 && !F.shot){ F.shot = true;
+        for (const e of nxFoes()){ const dx = (e.x - P.x)*P.face; if (dx > -30 && dx < 400 && Math.abs(e.y - P.y) < 180) damageEnemy(e, 42*FM(), { kb:470, src:'form', stun:1.3, heavy:true, dir:P.face }); }
+        for (let i = 0; i < 3; i++) pxPush({ k:'roar', x:P.x + P.face*30, y:P.y - 50, dir:P.face, t:-i*0.07, life:0.5 });
+        flash('#B8F6FF', 0.3); zoomPunch(1.07); G.shake = Math.max(G.shake, 13); sfx('roarD'); vib(60); } } },
+  dragon4:{ dur:0.7, pose:'thrust', update(P, dt, F){ P.vx *= 0.85;
+      if (F.t >= 0.2 && !F.shot){ F.shot = true; NX.proj.push({ k:'dragon', x:P.x + P.face*30, y:P.y - 55, x0:P.x, y0:P.y - 55, dir:P.face, t:0, life:2.1, r:58, dmg:48*FM(), o:{ kb:220, src:'form', stun:0.4 }, set:new Set(), back:false, trail:[] }); sfx('dragon'); sfx('roarD', 0.05); } } },
+  dragon5:{ dur:2.0, pose:'slam', start(P, F){ P.vy = -920; P.onG = false; F.phase = 'up'; P.inv = Math.max(P.inv, 2.4);
+      pxPush({ k:'gdragon', x:P.x, t:0, life:1.6, dir:P.face }); flash('#0A1A30', 0.3); sfx('roarD'); },
+    update(P, dt, F){ P.vx *= 0.9;
+      if (F.phase === 'up' && F.t > 0.55){ F.phase = 'down'; P.vy = 1900; }
+      if (F.phase === 'down' && P.onG && !F.done){ F.done = true; F.dur = F.t + 0.35;
+        for (const e of nxFoes()){ if (Math.abs(e.x - P.x) < VW*0.75){ damageEnemy(e, 150*FM(), { kb:600, kbAway:true, heavy:true, src:'form', stun:1.5, launch:520, dir:sign(e.x - P.x) || 1 });
+          G.bolts.push({ x1:e.x + rnd(-20, 20), y1:-200, x2:e.x, y2:e.y - 40*e.size, col:'#BFF6FF', life:0.3 }); } }
+        for (let k = 0; k < 10; k++){ const x = P.x + rnd(-VW*0.6, VW*0.6); G.bolts.push({ x1:x + rnd(-40, 40), y1:-200, x2:x, y2:GROUND, col:'#3FE0FF', life:0.3 }); }
+        ringFx(P.x, P.y, 520, '#3FE0FF', true); cracks(P.x, 300, '#3FE0FF'); flash('#FFFFFF', 0.6); zoomPunch(1.12); G.shake = 22; G.hitstop = 0.12; sfx('boom'); sfx('storm', 0.05); sfx('dragon', 0.08); vib(120); } } }
+});
+
+/* ---------- Awakening: fill the gauge in the fight, press B to go to the next level for 12 seconds ---------- */
+keyMap.b = 'awaken';
+const AWK_DUR = 12;
+function awakeOn(){ return G.P && (G.P.awakeT || 0) > 0; }
+function awaken(){
+  const P = G.P; if (!P || P.dead || NX.awk < 100 || awakeOn() || PX_NET()) return;
+  NX.awk = 0; P.awakeT = AWK_DUR; P.inv = Math.max(P.inv, 1.0);
+  const col = (G.ST.style && STYLES[G.ST.style]) ? STYLES[G.ST.style].col : '#FFD23F';
+  callout('AWAKENED', col, 1.2, null, 'Breath of the next level'); sfx('awaken'); vox('kiai', 0.05); heroSay('This is my true strength!', 'hero', true);
+  flash(col, 0.5); zoomPunch(1.1); G.shake = Math.max(G.shake, 10); ringFx(P.x, P.y - 40, 260, col); ringFx(P.x, P.y, 200, col, true);
+  for (const e of nxFoes()){ if (Math.abs(e.x - P.x) < 260) damageEnemy(e, 30*(G.ST.slashMult || 1), { kb:420, kbAway:true, src:'form', stun:0.6, dir:sign(e.x - P.x) || 1 }); }
+  P.breath = G.ST.breathMax;
+}
+(() => {   // the gauge under the bars, and a button for touch screens
+  const bars = document.querySelector('#hud .bars'); if (!bars) return;
+  const w = document.createElement('div'); w.id = 'awkBar'; w.setAttribute('aria-label', 'Awakening');
+  w.style.cssText = 'position:relative;height:9px;margin-top:3px;border:1.5px solid rgba(255,210,63,.7);background:rgba(10,4,8,.55);overflow:hidden';
+  w.innerHTML = '<i style="display:block;height:100%;width:0%;background:linear-gradient(90deg,#FF7A1A,#FFD23F,#FFFFFF);transition:width .15s"></i><span style="position:absolute;right:4px;top:-4px;font:600 12px/16px Teko,sans-serif;color:#FFE7A8;letter-spacing:.06em"></span>';
+  bars.appendChild(w);
+  const b = document.createElement('button'); b.id = 'awkBtn'; b.textContent = 'AWAKEN'; b.setAttribute('aria-label', 'Awaken');
+  b.style.cssText = 'position:fixed;right:calc(18px + env(safe-area-inset-right,0px));top:42%;z-index:30;display:none;padding:10px 14px 6px;font:600 22px/1 Teko,sans-serif;color:#1a0c12;background:linear-gradient(135deg,#FFD23F,#FF7A1A);border:2px solid #FFF3C4;border-radius:8px;box-shadow:0 0 18px rgba(255,210,63,.8);touch-action:manipulation';
+  b.addEventListener('pointerdown', ev => { ev.preventDefault(); ev.stopPropagation(); awaken(); });
+  document.body.appendChild(b);
+})();
+let nxHudK = '';
+function nxHud(){
+  const P = G.P, el = document.getElementById('awkBar'), btn = document.getElementById('awkBtn'); if (!el) return;
+  const on = !!(G.running && P && !PX_NET() && G.mode !== 'train');
+  const a = awakeOn(), pct = a ? (P.awakeT/AWK_DUR)*100 : NX.awk, ready = !a && NX.awk >= 100;
+  const key = on + '|' + Math.round(pct) + '|' + a + '|' + ready;
+  if (key === nxHudK) return; nxHudK = key;
+  el.style.display = on ? '' : 'none';
+  el.firstChild.style.width = pct.toFixed(0) + '%';
+  el.firstChild.style.filter = a ? 'hue-rotate(160deg) brightness(1.3)' : '';
+  el.lastChild.textContent = a ? 'AWAKENED' : ready ? (isTouch ? 'READY' : 'READY: PRESS B') : '';
+  if (btn) btn.style.display = on && ready && document.body.classList.contains('touch') ? 'block' : 'none';
+}
+
+/* ---------- new sword moves: Plunging Strike, Aerial Cyclone, and a fourth combo hit that throws a crescent wave ---------- */
+BASE_COMBO.push({ wind:0.09, act:0.12, total:0.46, dmg:58, kb:480, range:102, from:[-2.9,-3.1], to:[1.5,1.7], heavy:true, wave:true });
+const _nxVariant = swordVariant;
+swordVariant = function(P, i, d){
+  if (!P.onG && !P.wg && held.down){ P.plunge = { t:0 }; P.vy = 1550; P.vx *= 0.3; return { nm:'Plunging Strike', clip:CUT.karatake, ext:{ kb:300 }, show:true }; }
+  if (!P.onG && !P.wg && Math.random() < 0.45){ P.vy = Math.min(P.vy, -220); return { nm:'Aerial Cyclone', clip:CUT.spin, ext:{ cleave:6, spin:true, kb:260 }, show:true }; }
+  const v = _nxVariant(P, i, d);
+  if (d && d.wave && v) v.show = true;
+  return v;
+};
+const _nxStartAttack = startAttack;
+startAttack = function(which){
+  _nxStartAttack(which);
+  const P = G.P; if (!P || !P.atk || !P.atk.d) return;
+  const d = P.atk.d;
+  if (d.wave && !d.fist){
+    pop(P.x, P.y - 118, 'Crescent Wave', '#FFE7A8');
+    const col = (G.ST.style && STYLE_FX[G.ST.style]) ? STYLE_FX[G.ST.style].cols[0] : (G.ST.trail || '#FFE7A8');
+    nxLater(d.wind + 0.04, () => { if (!G.P || G.P.dead) return; NX.proj.push({ k:'wave', x:G.P.x + G.P.face*40, y:G.P.y - 40, vx:G.P.face*1100, vy:0, t:0, life:0.55, r:44, dmg:d.dmg*0.8*(G.ST.slashMult || 1), o:{ kb:300, src:'slash', dir:G.P.face, heavy:true }, set:new Set(), col }); sfx('whoosh'); });
+  }
+};
+function nxPlungeLand(P){
+  const m = G.ST.slashMult || 1, col = (G.ST.style && STYLE_FX[G.ST.style]) ? STYLE_FX[G.ST.style].cols[0] : '#FFE7A8';
+  areaHit(P.x, GROUND - 30, 175, 70, 62*m, { kb:430, kbAway:true, heavy:true, src:'slash', knockdown:1, launch:280 }, new Set());
+  cracks(P.x, 170, col); ringFx(P.x, GROUND, 190, col, true); pxPush({ k:'flare', x:P.x, y:GROUND - 10, t:0, life:0.3, s:2, col });
+  emit(P.x, GROUND - 4, { n:16, col:['#8C6B4A','#C9A27A','#3a2a22'], spd:340, size:5, life:0.7, kind:'rock', g:1.7, vy:-240, real:true });
+  G.shake = Math.max(G.shake, 12); G.hitstop = Math.max(G.hitstop || 0, 0.07); zoomPunch(1.06); sfx('stone'); sfx('boom', 0.02); vox('heavy'); vib(60);
+}
+
+/* ---------- new enemies ---------- */
+Object.assign(TYPES, {
+  wraith:    { hp:150, spd:255, size:1.0,  dmg:22, range:70,  wind:0.36, swing:0.14, rec:0.32, coins:40,  name:'Shadow Wraith', tint:'#241640', nx:'wraith' },
+  shaman:    { hp:120, spd:125, size:1.05, dmg:12, range:60,  wind:0.8,  swing:0.12, rec:0.6,  coins:45,  ranged:true, keep:[260,430], name:'Storm Shaman', tint:'#16324A', nx:'shaman' },
+  warlord:   { hp:560, spd:135, size:1.6,  dmg:32, range:102, wind:0.75, swing:0.24, rec:0.6,  coins:90,  armor:true, unblock:true, combo:2, name:'Oni Warlord', tint:'#4A0C10', nx:'warlord' },
+  juggernaut:{ hp:950, spd:88,  size:1.9,  dmg:40, range:110, wind:1.0,  swing:0.3,  rec:0.85, coins:140, armor:true, unblock:true, name:'Iron Juggernaut', tint:'#2E333B', nx:'juggernaut' },
+  master:    { hp:280, spd:205, size:1.1,  dmg:25, range:82,  wind:0.38, swing:0.13, rec:0.3,  coins:75,  block:true, combo:3, name:'Blade Master', tint:'#1B2540', nx:'master' },
+  raijin:    { hp:3400,spd:215, size:2.2,  dmg:34, range:130, wind:0.5,  swing:0.18, rec:0.42, coins:900, armor:true, unblock:true, combo:3, boss:true, demon:true, phases:[0.6,0.3], tint:'#14203A',
+               name:'Raijin', title:'Thunder Tyrant of the High Storm', nx:'raijin' }
+});
+Object.assign(PX_VP, { wraith:{p:1.1, f:1.05, b:0.55, g:0.3}, shaman:{p:0.9, f:0.95, b:0.3, g:0.1}, warlord:{p:0.55, f:0.82, b:0.1, g:0.7},
+  juggernaut:{p:0.48, f:0.78, b:0.05, g:0.55}, master:{p:0.95, f:1.0, b:0.15, g:0}, raijin:{p:0.45, f:0.78, b:0.12, g:0.8} });
+PX_BOSS_LINES.raijin = 'The sky answers only to me!';
+const NX_BRAIN = {   // which move each new enemy reaches for, how often
+  wraith:     (e, d) => d > 140 && d < 560 ? ['tele', rnd(3, 4.5)] : null,
+  shaman:     (e, d) => d < 900 ? ['thunder', rnd(3.2, 4.6)] : null,
+  warlord:    (e, d) => d > 170 && d < 520 ? [Math.random() < 0.6 ? 'slam' : 'warcry', rnd(4, 6)] : null,
+  juggernaut: (e, d) => d > 230 && d < 720 ? ['charge', rnd(5, 7)] : d < 200 ? ['stomp', rnd(4, 6)] : null,
+  master:     (e, d) => d > 170 && d < 430 ? ['dashcut', rnd(2.6, 4)] : null
+};
+const _nxBrain = enemyBrain;
+enemyBrain = function(e, dt, dx, dist){
+  const f = e.T && NX_BRAIN[e.T.nx];
+  if (f && !brawler(e) && !e.remote && e.special <= 0 && e.onG && (e.state === 'chase' || e.state === 'approach' || e.state === 'idle')){
+    const r = f(e, dist); if (r){ e.special = r[1]; e.face = sign(dx); startMove(e, r[0]); return true; } }
+  return _nxBrain(e, dt, dx, dist);
+};
+const _nxBossPick = bossPick;
+bossPick = function(e){
+  if (e.type !== 'raijin') return _nxBossPick(e);
+  const ph = e.phase, opts = ['thunder', 'slam', 'dashcut', 'stormcall'];
+  if (ph >= 2) opts.push('tele', 'thunder', 'stormcall'); if (ph >= 3) opts.push('meteor', 'thunder', 'charge');
+  e.special = rnd(2.4, 3.8)/(1 + 0.3*(ph - 1)); startMove(e, opts[(Math.random()*opts.length)|0]); return true;
+};
+const _nxStartMove = startMove;
+startMove = function(e, m){
+  if (m === 'thunder' || m === 'stormcall' || m === 'warcry' || m === 'stomp'){
+    e.state = 'special'; e.move = m; e.mt = 0; e.hitDone = false; e.fired = false; e.dashed = false; e.vx = 0;
+    e.timer = m === 'thunder' ? 1.25 : m === 'stormcall' ? 1.15 : m === 'warcry' ? 1.0 : 1.0;
+    if (m === 'stormcall' || m === 'thunder') sfx('zap');
+    if (m === 'warcry'){ PX.voxE = e; vox('roar'); PX.voxE = null; }
+    return;
+  }
+  _nxStartMove(e, m);
+  if (m === 'dashcut' && e.T && e.T.nx === 'master') fxGlint(e);
+};
+const _nxSpecial = specialUpdate;
+specialUpdate = function(e, dt, dx, dist){
+  const m = e.move, P = G.P, s = e.size;
+  if (m !== 'thunder' && m !== 'stormcall' && m !== 'warcry' && m !== 'stomp') return _nxSpecial(e, dt, dx, dist);
+  e.mt += dt; e.face = sign(dx); e.vx = 0;
+  const done = () => { e.state = 'recover'; e.timer = e.rec; };
+  if (m === 'thunder' && e.mt >= 0.35 && !e.fired){ e.fired = true;
+    const n = isBoss(e) ? 2 + e.phase : 1;
+    for (let k = 0; k < n; k++){ const x = clamp(k === 0 ? P.x + (P.vx || 0)*0.3 : P.x + rnd(-200, 200), 40, G.worldW - 40);
+      NX.strikes.push({ x, t:0, warn:0.8 + k*0.1, dmg:e.dmg*(isBoss(e) ? 1.0 : 1.5), e }); }
+    bolt(e.x, e.y - 90*s, e.x + rnd(-10, 10), e.y - 220*s, '#BFF3FF'); }
+  if (m === 'stormcall' && e.mt >= 0.6 && !e.fired){ e.fired = true;
+    for (let k = 0; k < 12; k++){ const a = k/12*6.283; G.bolts.push({ x1:e.x, y1:e.y - 60*s, x2:e.x + Math.cos(a)*250, y2:Math.min(GROUND, e.y - 60*s + Math.sin(a)*170), col:'#9FE8FF', life:0.3 }); }
+    ringFx(e.x, e.y - 60*s, 260, '#9FE8FF'); flash('#BFF3FF', 0.2); sfx('storm'); G.shake = Math.max(G.shake, 10);
+    if (!P.dead && !(P.inv > 0) && Math.hypot(P.x - e.x, (P.y - 40) - (e.y - 60*s)) < 260) hurtPlayer(e.dmg*1.1, 380, { face:sign(P.x - e.x) || 1 }, true); }
+  if (m === 'warcry' && e.mt >= 0.4 && !e.fired){ e.fired = true;
+    ringFx(e.x, e.y - 50*s, 400, '#FF3B2F'); G.shake = Math.max(G.shake, 8);
+    for (const o of G.E){ if (!o.dead && !o.remote && !o.shadow && Math.abs(o.x - e.x) < 420 && !o.nxRage){ o.nxRage = true; o.dmg *= 1.25; o.spd *= 1.2; o.alert = true;
+      emit(o.x, o.y - 40*o.size, { n:10, col:['#FF3B2F','#FF8A5A'], spd:200, size:4, life:0.6, kind:'ember', g:-0.4 }); } } }
+  if (m === 'stomp' && e.mt >= 0.55 && !e.fired){ e.fired = true; shockwave(e, 300, e.dmg*0.9); }
+  if (e.timer <= 0) done();
+};
+const _nxExtras = drawEnemyExtras;
+drawEnemyExtras = function(e, head){
+  _nxExtras(e, head);
+  const t = e.T && e.T.nx; if (!t) return;
+  const s = e.size, f = e.face, hx = head[0], hy = head[1], r = 9*s;
+  ctx.save();
+  if (t === 'warlord' || t === 'raijin'){   // horns
+    ctx.fillStyle = t === 'raijin' ? '#E8D9A8' : '#D8C8A0';
+    for (const sd of [-1, 1]){ ctx.beginPath(); ctx.moveTo(hx + sd*r*0.5, hy - r*0.6); ctx.quadraticCurveTo(hx + sd*r*1.4, hy - r*1.4, hx + sd*r*1.1, hy - r*2.3); ctx.lineTo(hx + sd*r*0.2, hy - r*0.9); ctx.closePath(); ctx.fill(); }
+  }
+  if (t === 'raijin'){   // the ring of drums behind his back, crackling
+    const cx = e.x - f*6*s, cy = e.y - 62*s, R = 42*s;
+    ctx.strokeStyle = '#C9A24A'; ctx.lineWidth = 2.5*s; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 6.283); ctx.stroke();
+    for (let k = 0; k < 8; k++){ const a = k/8*6.283 + G.time*0.6; ctx.fillStyle = '#3A1A10'; ctx.beginPath(); ctx.arc(cx + Math.cos(a)*R, cy + Math.sin(a)*R, 7*s, 0, 6.283); ctx.fill();
+      ctx.fillStyle = '#E8D9A8'; ctx.beginPath(); ctx.arc(cx + Math.cos(a)*R, cy + Math.sin(a)*R, 4*s, 0, 6.283); ctx.fill(); }
+    if (FXL() > 0 && Math.random() < 0.3) G.bolts.push({ x1:cx + rnd(-R, R), y1:cy + rnd(-R, R), x2:cx + rnd(-R, R), y2:cy + rnd(-R, R), col:'#9FE8FF', life:0.08, thin:true });
+  }
+  if (t === 'master'){   // a wide straw hat
+    ctx.fillStyle = '#6B5A3A'; ctx.beginPath(); ctx.moveTo(hx - r*2.2, hy - r*0.4); ctx.quadraticCurveTo(hx, hy - r*2.1, hx + r*2.2, hy - r*0.4); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#3A2E1A'; ctx.lineWidth = 1.2*s; ctx.stroke();
+  }
+  if (t === 'shaman'){   // a hood and a crackling charm
+    ctx.fillStyle = '#16324A'; ctx.beginPath(); ctx.moveTo(hx - r*1.2, hy + r*0.5); ctx.quadraticCurveTo(hx, hy - r*2.4, hx + r*1.2, hy + r*0.5); ctx.closePath(); ctx.fill();
+    glowDot(ctx, hx + f*3*s, hy - 1*s, 6*s, '#9FE8FF', 0.9);
+  }
+  if (t === 'juggernaut'){   // an iron helm with a slit
+    ctx.fillStyle = '#4A5260'; ctx.beginPath(); ctx.arc(hx, hy, r*1.15, Math.PI, 0); ctx.fill(); ctx.fillRect(hx - r*1.15, hy - 1, r*2.3, r*0.9);
+    ctx.fillStyle = '#FF5A2A'; ctx.fillRect(hx - r*0.3 + f*r*0.2, hy - r*0.15, r*0.95, r*0.22);
+  }
+  if (t === 'wraith'){   // a pale mask and two cold eyes
+    ctx.fillStyle = '#D9D2EE'; ctx.beginPath(); ctx.ellipse(hx + f*2*s, hy, r*0.75, r*0.95, 0, 0, 6.283); ctx.fill();
+    ctx.fillStyle = '#7A4CFF'; for (const sd of [-1, 1]){ ctx.beginPath(); ctx.ellipse(hx + f*2*s + sd*r*0.3, hy - r*0.15, r*0.14, r*0.24, 0, 0, 6.283); ctx.fill(); }
+  }
+  ctx.restore();
+};
+/* levels and survival bring the new enemies in as you go deeper */
+const _nxPlan = levelPlan;
+levelPlan = function(L){
+  const waves = _nxPlan(L);
+  try {
+    const add = [];
+    if (L >= 12) add.push('wraith'); if (L >= 14) add.push('shaman'); if (L >= 17) add.push('master');
+    if (L >= 19) add.push('warlord'); if (L >= 23) add.push('juggernaut');
+    if (add.length){ const n = Math.min(6, 1 + Math.floor((L - 10)/4));
+      for (let i = 0; i < n; i++){ const w = waves[(i % Math.max(1, waves.length - 1)) + (waves.length > 1 ? 1 : 0)] || waves[0]; if (!w) break;
+        const j = w.findIndex(t => t === 'grunt' || t === 'fencer' || t === 'zombie'); const t = add[(Math.random()*add.length)|0];
+        if (j >= 0) w[j] = t; else w.push(t); } }
+  } catch(_){}
+  return waves;
+};
+const _nxSurv = nextSurvWave;
+nextSurvWave = function(){
+  const w = (G.surv && G.surv.wave || 0) + 1, i = Math.max(0, (w/5 - 1)) % 4, keep = BOSS_LIST[i];
+  if (w % 10 === 0) BOSS_LIST[i] = 'raijin';   // every tenth wave the Thunder Tyrant comes instead
+  try { _nxSurv(); } finally { BOSS_LIST[i] = keep; }
+};
+
+/* ---------- three new places ---------- */
+THEMES.sakura = Object.assign({}, THEMES.bamboo, { name:'The Sakura Grove', sky:['#2B1838','#7A3A6A','#E88AAE','#FFD3DE'],
+  sun:{ col:'rgba(255,240,235,0.92)', glow:'rgba(255,200,220,0.16)', x:0.3, y:230, r:84 }, m1:'#8A4A72', m2:'#5A2A4C', near:'#22101C', fg:'grove',
+  ground:'#120810', amb:'petals', cloud:'rgba(255,210,230,0.2)', rays:'rgba(255,220,235,1)', haze:'rgba(255,170,200,0.24)', rim:'rgba(255,170,210,0.45)', nx:'sakura' });
+THEMES.storm = Object.assign({}, THEMES.grave, { name:'Thunder Peak', sky:['#05070F','#121C33','#2A3A5E','#5A6E96'],
+  sun:{ col:'rgba(210,225,255,0.7)', glow:'rgba(160,190,255,0.12)', x:0.72, y:200, r:70, moon:true }, m1:'#1F2A44', m2:'#121A2E', near:'#070A14', fg:'pine',
+  ground:'#05070C', cap:'#9FB4D6', amb:'rain', cloud:'rgba(40,50,80,0.6)', haze:'rgba(90,120,180,0.2)', rim:'rgba(140,200,255,0.45)', stars:0.15, nx:'storm' });
+THEMES.rift = Object.assign({}, THEMES.temple, { name:'The Starless Rift', sky:['#020108','#0E0626','#2A0F5C','#5A2E9E'],
+  sun:{ col:'rgba(230,220,255,0.9)', glow:'rgba(170,120,255,0.16)', x:0.5, y:180, r:64, moon:true }, m1:'#1E1240', m2:'#110A28', near:'#06030F', fg:'torii',
+  ground:'#04020A', amb:'fireflies', cloud:'rgba(60,30,120,0.35)', haze:'rgba(138,92,255,0.18)', rim:'rgba(170,140,255,0.5)', stars:0.8, nx:'rift' });
+THEME_ORDER.push('sakura', 'storm', 'rift');
+
+/* skies with life in them: light shafts, birds, lanterns, aurora, lightning, shooting stars */
+const NX_SKY = {
+  bamboo:{ rays:1, birds:1 }, snow:{ aurora:'#7FFFD4', birds:0 }, village:{ lanterns:1, embersky:1 }, temple:{ lanterns:1, stars:1 },
+  grave:{ lightning:1 }, dojo:{ rays:1 }, fortress:{ lanterns:1, lightning:1 }, yama:{ lightning:1, aurora:'#FF3B6A' },
+  sakura:{ rays:1, birds:1, lanterns:1 }, storm:{ lightning:2 }, rift:{ aurora:'#8A5CFF', stars:1 }, valley:{ rays:1, birds:1 }
+};
+function nxInitSky(){
+  if (NX.birds) return;
+  NX.birds = []; for (let i = 0; i < 9; i++) NX.birds.push({ x:rnd(0, 3000), y:rnd(90, 230), v:rnd(30, 60), ph:rnd(0, 6.28), s:rnd(0.6, 1.1) });
+  NX.lanterns = []; for (let i = 0; i < 16; i++) NX.lanterns.push({ x:rnd(0, 3000), y:rnd(60, 430), v:rnd(8, 18), ph:rnd(0, 6.28), s:rnd(0.6, 1.3), d:rnd(0.15, 0.45) });
+  NX.fg = []; for (let i = 0; i < 70; i++) NX.fg.push({ x:i*46 + rnd(-14, 14), h:rnd(40, 115), w:rnd(4, 10), lean:rnd(-0.35, 0.35), k:Math.random() < 0.2 ? 'rock' : 'grass' });
+}
+const _nxBG = drawBG;
+drawBG = function(){
+  _nxBG();
+  if (LOWFX || FXL() === 0) return;
+  try {
+    nxInitSky();
+    const TH = THEMES[G.theme] || THEMES.bamboo, X = NX_SKY[G.theme] || NX_SKY[TH.nx] || {}, t = G.time, su = TH.sun, sx = VW*su.x - G.camX*0.03, sy = su.y;
+    ctx.save();
+    if (X.aurora){   // slow ribbons of light across the top of the sky
+      ctx.globalCompositeOperation = 'lighter';
+      for (let k = 0; k < 3; k++){ ctx.beginPath(); const base = 70 + k*38;
+        for (let x = -20; x <= VW + 20; x += 30){ const y = base + Math.sin(x*0.006 + t*0.4 + k*1.7)*26 + Math.sin(x*0.013 - t*0.3)*12; x === -20 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
+        for (let x = VW + 20; x >= -20; x -= 30){ const y = base + 70 + Math.sin(x*0.006 + t*0.4 + k*1.7)*26 + Math.sin(x*0.009 + t*0.2)*18; ctx.lineTo(x, y); }
+        ctx.closePath(); const g = ctx.createLinearGradient(0, base, 0, base + 90); g.addColorStop(0, pxA(X.aurora, 0)); g.addColorStop(0.5, pxA(X.aurora, 0.09 - k*0.02)); g.addColorStop(1, pxA(X.aurora, 0)); ctx.fillStyle = g; ctx.fill(); }
+    }
+    if (X.stars){   // a shooting star now and then
+      const S = NX.sky; S.starT -= 1/60; if (S.starT <= 0){ S.starT = rnd(3, 7); S.star = { x:rnd(VW*0.1, VW*0.9), y:rnd(30, 160), t:0 }; }
+      if (S.star){ S.star.t += 1/60; const u = S.star.t/0.7; if (u >= 1) S.star = null; else { const x = S.star.x + u*180, y = S.star.y + u*70;
+        ctx.globalCompositeOperation = 'lighter'; const g = ctx.createLinearGradient(x - 90, y - 35, x, y); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, `rgba(255,255,255,${0.9*(1 - u)})`);
+        ctx.strokeStyle = g; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 90, y - 35); ctx.lineTo(x, y); ctx.stroke(); } }
+    }
+    if (X.rays){   // light shafts falling from the sun, slowly breathing
+      ctx.globalCompositeOperation = 'lighter';
+      for (let k = 0; k < 6; k++){ const a = 1.0 + k*0.22 + Math.sin(t*0.15 + k)*0.05, L = 700, w = 0.05 + 0.03*Math.sin(t*0.3 + k*2);
+        const g = ctx.createLinearGradient(sx, sy, sx + Math.cos(a)*L, sy + Math.sin(a)*L); g.addColorStop(0, pxA(su.col, 0.12)); g.addColorStop(1, pxA(su.col, 0));
+        ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + Math.cos(a - w)*L, sy + Math.sin(a - w)*L); ctx.lineTo(sx + Math.cos(a + w)*L, sy + Math.sin(a + w)*L); ctx.closePath(); ctx.fill(); }
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    if (X.birds){   // a flock drifting across, wings beating
+      ctx.strokeStyle = TH.near; ctx.lineWidth = 1.6; ctx.globalAlpha = 0.7;
+      for (const b of NX.birds){ const x = ((b.x + t*b.v - G.camX*0.08) % (VW + 200) + VW + 200) % (VW + 200) - 100, y = b.y + Math.sin(t*0.5 + b.ph)*8, w = Math.sin(t*9 + b.ph)*4*b.s;
+        ctx.beginPath(); ctx.moveTo(x - 8*b.s, y - w); ctx.quadraticCurveTo(x - 3*b.s, y - 2, x, y); ctx.quadraticCurveTo(x + 3*b.s, y - 2, x + 8*b.s, y - w); ctx.stroke(); }
+      ctx.globalAlpha = 1;
+    }
+    if (X.lanterns){   // paper lanterns rising slowly, far away
+      ctx.globalCompositeOperation = 'lighter';
+      for (const l of NX.lanterns){ const x = ((l.x - G.camX*l.d) % (VW + 100) + VW + 100) % (VW + 100) - 50, y = ((l.y - t*l.v) % 480 + 480) % 480, fl = 0.75 + 0.25*Math.sin(t*6 + l.ph);
+        ctx.fillStyle = `rgba(255,170,80,${0.12*fl})`; ctx.beginPath(); ctx.arc(x, y, 11*l.s, 0, 6.283); ctx.fill();
+        ctx.fillStyle = `rgba(255,200,120,${0.75*fl})`; ctx.fillRect(x - 2.6*l.s, y - 3.4*l.s, 5.2*l.s, 6.8*l.s); }
+      ctx.globalCompositeOperation = 'source-over';
+    }
+    if (X.lightning){   // far-off lightning: a branching bolt in the clouds and the whole sky lighting up
+      const S = NX.sky; S.boltT -= 1/60; S.flash = Math.max(0, S.flash - 1/60*2.5);
+      if (S.boltT <= 0){ S.boltT = rnd(2.5, 6)/X.lightning; S.flash = 1; const x0 = rnd(VW*0.1, VW*0.9), pts = [[x0, 0]]; let x = x0, y = 0; while (y < 330){ y += rnd(18, 40); x += rnd(-30, 30); pts.push([x, y]); } S.bolt = { pts, t:0 }; if (Math.random() < 0.6) sfx('boom', 0.4); }
+      if (S.flash > 0){ ctx.fillStyle = `rgba(200,220,255,${0.22*S.flash*S.flash})`; ctx.fillRect(0, -OFFY, VW, GROUND + OFFY); }
+      if (S.bolt){ S.bolt.t += 1/60; if (S.bolt.t > 0.25) S.bolt = null; else { ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = `rgba(220,235,255,${1 - S.bolt.t*4})`; ctx.lineWidth = 2.2;
+        ctx.beginPath(); S.bolt.pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke(); ctx.globalCompositeOperation = 'source-over'; } }
+    }
+    ctx.restore();
+  } catch(_){}
+};
+/* foreground: dark grass and stones right in front of the camera, moving faster than the world */
+function nxForeground(){
+  if (LOWFX || FXL() === 0 || !G.running || G.mode === 'arena') return;
+  nxInitSky();
+  const TH = THEMES[G.theme] || THEMES.bamboo, off = G.camX*1.35, span = 70*46, by = VH + 6;
+  ctx.save(); ctx.setTransform(S, 0, 0, S, 0, 0); ctx.fillStyle = TH.near; ctx.strokeStyle = TH.near; ctx.globalAlpha = 0.92;
+  for (const b of NX.fg){ const x = ((b.x - off) % span + span) % span - 60; if (x < -60 || x > VW + 60) continue;
+    if (b.k === 'rock'){ ctx.beginPath(); ctx.ellipse(x, by, b.w*3.2, b.h*0.32, 0, Math.PI, 0); ctx.fill(); continue; }
+    const sway = Math.sin(G.time*1.6 + b.x*0.02)*4;
+    ctx.beginPath(); for (let k = -2; k <= 2; k++){ const bx = x + k*b.w*0.7, tip = bx + (b.lean + k*0.12)*b.h + sway; ctx.moveTo(bx - b.w*0.35, by); ctx.quadraticCurveTo(bx, by - b.h*0.6, tip, by - b.h*(1 - Math.abs(k)*0.18)); ctx.quadraticCurveTo(bx + b.w*0.1, by - b.h*0.5, bx + b.w*0.35, by); }
+    ctx.fill(); if (TH.rim){ ctx.strokeStyle = TH.rim; ctx.lineWidth = 1; ctx.globalAlpha = 0.5; ctx.stroke(); ctx.globalAlpha = 0.92; } }
+  ctx.restore();
+}
+/* every place gets its own grade of light over the whole picture */
+const NX_GRADE = { bamboo:['rgba(255,140,90,0.06)','rgba(40,0,30,0.18)'], snow:['rgba(200,230,255,0.06)','rgba(0,10,40,0.2)'], village:['rgba(255,110,40,0.08)','rgba(30,0,0,0.25)'],
+  temple:['rgba(170,160,255,0.06)','rgba(5,0,30,0.25)'], grave:['rgba(150,220,160,0.05)','rgba(0,10,5,0.28)'], sakura:['rgba(255,170,210,0.07)','rgba(40,0,30,0.18)'],
+  storm:['rgba(150,190,255,0.06)','rgba(0,5,25,0.3)'], rift:['rgba(160,110,255,0.08)','rgba(5,0,20,0.32)'], yama:['rgba(255,60,100,0.06)','rgba(20,0,10,0.3)'] };
+function nxGrade(){
+  if (LOWFX || FXL() === 0 || !G.running || G.mode === 'arena') return;
+  const Gd = NX_GRADE[G.theme]; if (!Gd) return;
+  ctx.save(); ctx.setTransform(S, 0, 0, S, 0, 0);
+  const g = ctx.createLinearGradient(0, 0, 0, VH); g.addColorStop(0, Gd[0]); g.addColorStop(0.6, 'rgba(0,0,0,0)'); g.addColorStop(1, Gd[1]);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
+  const v = ctx.createRadialGradient(VW/2, VH*0.55, VH*0.45, VW/2, VH*0.55, VW*0.7); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.28)');
+  ctx.fillStyle = v; ctx.fillRect(0, 0, VW, VH); ctx.restore();
+}
+
+/* ---------- the world tick for all of the above ---------- */
+function nxTick(dt){
+  const P = G.P; if (!P) return;
+  // things that happen a moment later
+  if (NX.later.length){ const keep = []; for (const L of NX.later){ L.t -= dt; if (L.t <= 0){ try { L.fn(); } catch(_){} } else keep.push(L); } NX.later = keep; }
+  // projectiles: crescent waves, void lances, petal blades, the coiling dragon
+  if (NX.proj.length){ const keep = [];
+    for (const p of NX.proj){ p.t += dt;
+      if (p.k === 'dragon'){
+        const out = 1.05, u = p.t; if (!p.back && u > out){ p.back = true; p.set = new Set(); }
+        const tx = p.back ? P.x : p.x0 + p.dir*1150, ty = p.back ? P.y - 55 : p.y0 + Math.sin(u*9)*70;
+        if (!p.back){ p.x = p.x0 + p.dir*1150*Math.min(1, u/out); p.y = p.y0 + Math.sin(u*9)*70 - 20*Math.sin(u*3); }
+        else { const dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy) || 1, sp = 1500*dt; if (d < 40){ p.t = p.life; } else { p.x += dx/d*Math.min(sp, d); p.y += dy/d*Math.min(sp, d) + Math.sin(u*10)*3; } }
+        p.trail.unshift([p.x, p.y]); if (p.trail.length > 34) p.trail.pop();
+        areaHit(p.x, p.y, p.r, p.r, p.dmg, Object.assign({ dir:p.back ? -p.dir : p.dir }, p.o), p.set);
+        if (Math.random() < 0.4) G.bolts.push({ x1:p.x, y1:p.y, x2:p.x + rnd(-50, 50), y2:p.y + rnd(-50, 50), col:'#3FE0FF', life:0.08, thin:true });
+      } else {
+        p.x += p.vx*dt; p.y += p.vy*dt;
+        if (p.k === 'petal'){ p.vy += 200*dt; }
+        areaHit(p.x, p.y, p.r, p.r*0.9, p.dmg, p.o, p.set);
+        if (p.k === 'lance' && Math.random() < 0.6) emit(p.x, p.y, { n:1, col:STYLE_FX.void.cols, spd:30, size:4, life:0.3, kind:'mist', g:0 });
+        if (p.k === 'petal' && p.y >= GROUND - 4) p.t = p.life;
+      }
+      if (p.t < p.life && p.x > -200 && p.x < G.worldW + 200) keep.push(p);
+    }
+    NX.proj = keep; }
+  // zones: black holes, the big crunch, petal rain
+  if (NX.zones.length){ const keep = [];
+    for (const z of NX.zones){ z.t += dt;
+      if (z.k === 'hole' || z.k === 'crunch'){
+        const grow = Math.min(1, z.t/0.3);
+        for (const e of G.E){ if (e.dead || e.remote) continue; const dx = z.x - e.x, d = Math.abs(dx); if (d < z.r && d > 8){ e.x += sign(dx)*Math.min(d - 6, z.pull*grow*dt*(isBoss(e) ? 0.3 : 1)*(1 - d/z.r*0.5)); } }
+        z.tick -= dt; if (z.tick <= 0){ z.tick = z.every; areaHit(z.x, z.y, z.k === 'crunch' ? 140 : 90, 110, z.dmg, { kb:0, src:'form' }, new Set()); }
+        if (Math.random() < 0.7) emit(z.x + rnd(-z.r*0.4, z.r*0.4), z.y + rnd(-80, 80), { n:1, col:STYLE_FX.void.cols, spd:40, size:3, life:0.4, kind:'spark', g:0, vx:0 });
+        if (z.t >= z.life){ areaHit(z.x, z.y, z.endR, z.endR*0.7, z.end, { kb:z.k === 'crunch' ? 640 : 380, kbAway:true, heavy:true, src:'form', stun:0.9 }, new Set());
+          pxPush({ k:'implode', x:z.x, y:z.y, t:0, life:0.6, r:z.endR*1.4, out:true }); ringFx(z.x, z.y, z.endR*1.6, '#E6DCFF'); flash(z.k === 'crunch' ? '#FFFFFF' : '#E6DCFF', z.k === 'crunch' ? 0.6 : 0.25);
+          G.shake = Math.max(G.shake, z.k === 'crunch' ? 22 : 10); if (z.k === 'crunch'){ zoomPunch(1.12); G.hitstop = 0.12; vib(120); } sfx('boom'); sfx('void', 0.03); continue; }
+      } else if (z.k === 'petalrain'){
+        z.sp -= dt; while (z.sp <= 0 && z.t < z.life){ z.sp += 1/32; const x = z.x + rnd(-z.w/2, z.w/2);
+          NX.proj.push({ k:'petal', x, y:rnd(-40, 80), vx:z.dir*60, vy:rnd(620, 820), t:0, life:1.4, r:22, dmg:z.dmg, o:{ kb:40, src:'form' }, set:new Set() }); }
+        if (z.t >= z.life) continue;
+      }
+      keep.push(z); }
+    NX.zones = keep; }
+  // marks: void collapse and sakura bloom
+  if (NX.marks.length){ const keep = [];
+    for (const m of NX.marks){ m.t += dt; const e = m.e; if (e.dead){ continue; }
+      if (m.t >= m.at){ const s = e.size || 1, y = e.y - 40*s;
+        if (m.k === 'collapse'){ damageEnemy(e, m.dmg, { kb:80, src:'form', stun:0.6, dir:1 }); pxPush({ k:'implode', x:e.x, y, t:0, life:0.4, r:70*s }); sfx('void'); }
+        else { areaHit(e.x, y, 90*s, 80*s, m.dmg, { kb:260, kbAway:true, heavy:true, src:'form', stun:0.5 }, new Set()); ringFx(e.x, y, 80*s, '#FF8FC0'); for (let i = 0; i < 12; i++) nxPetal(e.x, y, rnd(-340, 340), rnd(-380, 60), 1.1); sfx('sakura'); }
+        continue; }
+      keep.push(m); }
+    NX.marks = keep; }
+  // lightning strikes from shamans and Raijin
+  if (NX.strikes.length){ const keep = [];
+    for (const s of NX.strikes){ s.t += dt;
+      if (s.t >= s.warn){
+        for (let k = 0; k < 3; k++) G.bolts.push({ x1:s.x + rnd(-40, 40), y1:-260, x2:s.x + rnd(-6, 6), y2:GROUND, col:k ? '#9FE8FF' : '#FFFFFF', life:0.28 });
+        ringFx(s.x, GROUND, 80, '#9FE8FF', true); emit(s.x, GROUND - 6, { n:14, col:['#FFFFFF','#9FE8FF'], spd:380, size:3, life:0.4, kind:'spark', g:0.6, dir:-Math.PI/2, spread:1.3 });
+        flash('#BFF3FF', 0.12); G.shake = Math.max(G.shake, 6); sfx('storm');
+        if (!P.dead && !(P.inv > 0) && Math.abs(P.x - s.x) < 62 && P.y > GROUND - 150) hurtPlayer(s.dmg, 260, { face:sign(P.x - s.x) || 1 }, true);
+        continue; }
+      keep.push(s); }
+    NX.strikes = keep; }
+  // the rage aura of enemies roused by a war cry
+  if (FXL() > 0) for (const e of G.E){ if (e.nxRage && !e.dead && Math.random() < 0.15) emit(e.x, e.y - 40*e.size, { n:1, col:['#FF3B2F','#FF8A5A'], spd:40, size:3, life:0.5, kind:'ember', g:-0.5, jx:14, jy:30 }); }
+  // the plunge lands
+  if (P.plunge){ P.plunge.t += dt; if (P.onG){ P.plunge = null; nxPlungeLand(P); } else if (P.plunge.t > 2) P.plunge = null; }
+  // awakening
+  if (P.awakeT > 0){ P.awakeT -= dt;
+    if (!P.dead && P.onG && Math.abs(P.vx) > 30) P.x = clamp(P.x + P.vx*dt*0.28, 30, G.worldW - 30);
+    P.breath = Math.min(G.ST.breathMax, P.breath + 10*dt);
+    if (FXL() > 0){ const col = (G.ST.style && STYLE_FX[G.ST.style]) ? STYLE_FX[G.ST.style].cols : ['#FFD23F','#FF7A1A','#FFFFFF'];
+      emit(P.x, P.y - 40, { n:2, col, spd:70, size:3.2, life:0.55, kind:'ember', g:-0.6, jx:18, jy:36 }); }
+    if (P.awakeT <= 0){ P.awakeT = 0; pop(P.x, P.y - 110, 'Awakening fades', '#FFE7A8'); }
+  }
+}
+
+/* ---------- drawing the new things (world space) ---------- */
+function nxDraw(){
+  const P = G.P;
+  ctx.save(); ctx.lineCap = 'round';
+  // awakening aura behind everything else here (the hero is drawn earlier, so it reads as a glow round him)
+  if (P && P.awakeT > 0 && !P.dead && FXL() > 0){
+    const col = (G.ST.style && STYLES[G.ST.style]) ? STYLES[G.ST.style].col : '#FFD23F', pu = 0.8 + 0.2*Math.sin(G.time*10);
+    ctx.globalCompositeOperation = 'lighter';
+    const g = ctx.createRadialGradient(P.x, P.y - 45, 4, P.x, P.y - 45, 95*pu); g.addColorStop(0, pxA(col, 0.35)); g.addColorStop(1, pxA(col, 0));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(P.x, P.y - 45, 70*pu, 100*pu, 0, 0, 6.283); ctx.fill();
+    for (let k = 0; k < 5; k++){ const a = G.time*3 + k*1.26, h = 60 + 30*Math.sin(G.time*7 + k); ctx.strokeStyle = pxA(col, 0.4); ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(P.x + Math.cos(a)*22, P.y); ctx.quadraticCurveTo(P.x + Math.cos(a + 1)*34, P.y - h*0.6, P.x + Math.cos(a)*10, P.y - h - 30); ctx.stroke(); }
+  }
+  // strike warnings
+  for (const s of NX.strikes){ const u = s.t/s.warn, a = 0.35 + 0.5*Math.abs(Math.sin(s.t*18));
+    ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = `rgba(159,232,255,${a})`; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(s.x, GROUND, 62*(1.2 - u*0.2), 12, 0, 0, 6.283); ctx.stroke();
+    const g = ctx.createLinearGradient(s.x, GROUND - 400, s.x, GROUND); g.addColorStop(0, 'rgba(159,232,255,0)'); g.addColorStop(1, `rgba(159,232,255,${0.18*u})`); ctx.fillStyle = g; ctx.fillRect(s.x - 18*u, GROUND - 400, 36*u, 400); }
+  // zones
+  for (const z of NX.zones){
+    if (z.k === 'hole' || z.k === 'crunch'){ const big = z.k === 'crunch', grow = Math.min(1, z.t/0.3), R = (big ? 70 + z.t*30 : 46)*grow, spin = z.t*(big ? 7 : 5);
+      ctx.globalCompositeOperation = 'lighter';
+      const g = ctx.createRadialGradient(z.x, z.y, R*0.8, z.x, z.y, R*3); g.addColorStop(0, 'rgba(138,92,255,0.5)'); g.addColorStop(1, 'rgba(138,92,255,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(z.x, z.y, R*3, 0, 6.283); ctx.fill();
+      for (let k = 0; k < 3; k++){ ctx.strokeStyle = `rgba(230,220,255,${0.5 - k*0.12})`; ctx.lineWidth = 3 - k*0.7; ctx.beginPath(); ctx.ellipse(z.x, z.y, R*(1.6 + k*0.45), R*(0.45 + k*0.12), spin*0.1 + k*0.3, spin + k, spin + k + 4.2); ctx.stroke(); }
+      ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(z.x, z.y, R, 0, 6.283); ctx.fill();
+      ctx.strokeStyle = 'rgba(230,220,255,0.9)'; ctx.lineWidth = 1.5; ctx.stroke(); }
+  }
+  // marks
+  for (const m of NX.marks){ const e = m.e, s = e.size || 1, x = e.x, y = e.y - 100*s, u = Math.min(1, m.t/m.at);
+    ctx.save(); ctx.translate(x, y); ctx.rotate(m.t*3); ctx.globalCompositeOperation = 'lighter';
+    if (m.k === 'bloom'){ for (let k = 0; k < 5; k++){ ctx.rotate(1.2566); ctx.fillStyle = `rgba(255,143,192,${0.4 + 0.5*u})`; ctx.beginPath(); ctx.ellipse(0, -9*u - 3, 5*u + 2, 10*u + 3, 0, 0, 6.283); ctx.fill(); }
+      ctx.fillStyle = '#FFF3C4'; ctx.beginPath(); ctx.arc(0, 0, 3, 0, 6.283); ctx.fill(); }
+    else { ctx.strokeStyle = `rgba(138,92,255,${0.5 + 0.5*u})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, 18*(1 - u) + 4, 0, 6.283); ctx.stroke(); ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(0, 0, 4 + 4*u, 0, 6.283); ctx.fill(); }
+    ctx.restore(); }
+  // projectiles
+  ctx.globalCompositeOperation = 'lighter';
+  for (const p of NX.proj){ const a = 1 - Math.max(0, (p.t - p.life + 0.15)/0.15);
+    if (p.k === 'wave'){ const d = sign(p.vx); ctx.strokeStyle = pxA(p.col, 0.9*a); ctx.lineWidth = 10; ctx.beginPath(); ctx.arc(p.x - d*30, p.y, 46, d > 0 ? -1.1 : Math.PI - 1.1, d > 0 ? 1.1 : Math.PI + 1.1); ctx.stroke();
+      ctx.strokeStyle = `rgba(255,255,255,${a})`; ctx.lineWidth = 3.5; ctx.stroke(); }
+    else if (p.k === 'lance'){ const d = sign(p.vx); const g = ctx.createLinearGradient(p.x - d*140, p.y, p.x, p.y); g.addColorStop(0, 'rgba(138,92,255,0)'); g.addColorStop(1, `rgba(230,220,255,${a})`);
+      ctx.strokeStyle = g; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(p.x - d*140, p.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+      ctx.fillStyle = `rgba(255,255,255,${a})`; ctx.beginPath(); ctx.moveTo(p.x + d*18, p.y); ctx.lineTo(p.x - d*6, p.y - 6); ctx.lineTo(p.x - d*6, p.y + 6); ctx.fill(); }
+    else if (p.k === 'petal'){ ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.t*9 + p.x); ctx.fillStyle = 'rgba(255,170,210,0.9)'; ctx.beginPath(); ctx.ellipse(0, 0, 9, 4, 0, 0, 6.283); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.fillRect(-7, -0.8, 14, 1.6); ctx.restore(); }
+    else if (p.k === 'dragon' && p.trail.length > 2){ const T = p.trail;
+      for (let i = T.length - 1; i > 0; i--){ const w = 26*(1 - i/T.length) + 4; ctx.strokeStyle = `rgba(63,224,255,${0.55*(1 - i/T.length)})`; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(T[i][0], T[i][1]); ctx.lineTo(T[i - 1][0], T[i - 1][1]); ctx.stroke(); }
+      for (let i = 2; i < T.length; i += 3){ ctx.fillStyle = `rgba(255,216,74,${0.7*(1 - i/T.length)})`; ctx.beginPath(); ctx.arc(T[i][0], T[i][1] - 8*(1 - i/T.length), 3.5, 0, 6.283); ctx.fill(); }
+      const h = T[0], n = T[2], ang = Math.atan2(h[1] - n[1], h[0] - n[0]);
+      ctx.save(); ctx.translate(h[0], h[1]); ctx.rotate(ang);
+      ctx.fillStyle = 'rgba(190,250,255,0.95)'; ctx.beginPath(); ctx.moveTo(34, 0); ctx.lineTo(6, -16); ctx.lineTo(-14, -12); ctx.lineTo(-14, 12); ctx.lineTo(6, 16); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,216,74,0.95)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(-4, -12); ctx.quadraticCurveTo(-18, -28, -30, -30); ctx.moveTo(-4, 12); ctx.quadraticCurveTo(-18, 28, -30, 30); ctx.stroke();
+      ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(10, -6, 3, 0, 6.283); ctx.fill(); ctx.restore(); }
+  }
+  ctx.restore();
+}
+/* new effect kinds inside the polish pass's list */
+const _nxPX = drawPX;
+drawPX = function(){
+  // draw the new kinds first (they need the same game clock), then let the polish pass draw and age the rest
+  const dt = clamp(G.time - (NX.fxT || G.time), 0, 0.05); NX.fxT = G.time;
+  ctx.save(); ctx.lineCap = 'round';
+  for (const f of PX.fx){ const u = Math.max(0, f.t)/f.life, a = 1 - u;
+    if (f.k === 'petal'){ f.vy += 160*dt; f.vx *= 1 - dt*1.5; f.vy *= 1 - dt*0.8; f.w += dt*5; f.x += (f.vx + Math.sin(f.w)*50)*dt; f.y += f.vy*dt; f.rot += f.vr*dt;
+      ctx.globalAlpha = Math.min(1, a*1.5); ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.rot); ctx.scale(f.s, f.s*Math.abs(Math.cos(f.w))); ctx.fillStyle = '#FFB3D1'; ctx.beginPath(); ctx.ellipse(0, 0, 5, 3, 0, 0, 6.283); ctx.fill(); ctx.restore(); ctx.globalAlpha = 1; }
+    else if (f.k === 'implode'){ ctx.globalCompositeOperation = 'lighter'; const r = f.out ? f.r*u : f.r*(1 - u); ctx.strokeStyle = `rgba(230,220,255,${a})`; ctx.lineWidth = 4*a + 1; ctx.beginPath(); ctx.arc(f.x, f.y, Math.max(1, r), 0, 6.283); ctx.stroke();
+      ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = `rgba(0,0,0,${0.7*a})`; ctx.beginPath(); ctx.arc(f.x, f.y, Math.max(1, r*0.35), 0, 6.283); ctx.fill(); }
+    else if (f.k === 'rift'){ ctx.globalCompositeOperation = 'source-over'; ctx.strokeStyle = `rgba(10,0,25,${0.9*a})`; ctx.lineWidth = 10*a + 2; ctx.beginPath(); ctx.moveTo(f.x0, f.y); ctx.lineTo(f.x1, f.y); ctx.stroke();
+      ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = `rgba(170,130,255,${a})`; ctx.lineWidth = 2; ctx.stroke(); }
+    else if (f.k === 'tear'){ ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = `rgba(0,0,0,${0.85*a})`; ctx.beginPath(); ctx.ellipse(f.x, f.y, 5 + 4*Math.sin(u*3.14), 20*Math.sin(u*3.14) + 2, 0, 0, 6.283); ctx.fill();
+      ctx.strokeStyle = `rgba(170,130,255,${a})`; ctx.lineWidth = 1.5; ctx.stroke(); }
+    else if (f.k === 'arc'){ ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = pxA(f.col, a); ctx.lineWidth = 5*a + 1; ctx.beginPath(); ctx.arc(f.x, f.y, f.r, f.a - 1.1, f.a + 1.1); ctx.stroke(); }
+    else if (f.k === 'claw'){ ctx.globalCompositeOperation = 'lighter'; const L = f.len*Math.min(1, u*4); ctx.strokeStyle = `rgba(63,224,255,${a})`; ctx.lineWidth = 7*a + 1; ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.lineTo(f.x + f.dir*L, f.y - 6); ctx.stroke();
+      ctx.strokeStyle = `rgba(255,255,255,${a})`; ctx.lineWidth = 2; ctx.stroke(); }
+    else if (f.k === 'roar' && f.t >= 0){ ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = `rgba(184,246,255,${0.8*a})`; ctx.lineWidth = 6*a + 1; const r = 40 + 380*u;
+      ctx.beginPath(); ctx.arc(f.x - f.dir*r*0.2, f.y, r, f.dir > 0 ? -0.7 : Math.PI - 0.7, f.dir > 0 ? 0.7 : Math.PI + 0.7); ctx.stroke(); }
+    else if (f.k === 'twister'){ ctx.globalCompositeOperation = 'lighter'; for (let k = 0; k < 14; k++){ const yy = f.y - k*16 - u*120, xx = f.x + Math.sin(k*0.8 + f.t*20)*(18 + k*1.5); ctx.fillStyle = `rgba(63,224,255,${a*(1 - k/14)})`; ctx.beginPath(); ctx.arc(xx, yy, 6 - k*0.25, 0, 6.283); ctx.fill(); } }
+    else if (f.k === 'gdragon'){   // the dragon of heaven: a huge serpent of light that spirals down out of the sky
+      ctx.globalCompositeOperation = 'lighter'; const cx = f.x, N = 46;
+      for (let i = N; i >= 0; i--){ const v = clamp(u*1.4 - i/N*0.6, 0, 1), ang = v*7 + f.dir*0.5, R = 260*(1 - v) + 40, x = cx + Math.cos(ang)*R*f.dir, y = GROUND - 60 - (1 - v)*520 + Math.sin(ang)*R*0.25;
+        const w = (34 - i*0.55)*(0.6 + 0.4*a); ctx.fillStyle = `rgba(63,224,255,${0.35*a})`; ctx.beginPath(); ctx.arc(x, y, Math.max(2, w), 0, 6.283); ctx.fill();
+        if (i % 4 === 0){ ctx.fillStyle = `rgba(255,216,74,${0.6*a})`; ctx.beginPath(); ctx.arc(x, y - w*0.6, Math.max(1, w*0.25), 0, 6.283); ctx.fill(); } } }
+  }
+  ctx.restore();
+  _nxPX();
+  try { nxDraw(); } catch(e){}
+};
+
+/* hook the tick, the hits, the forms and the screen */
+const _nxUpd = updatePlayer;
+updatePlayer = function(dt){ _nxUpd(dt); try { nxTick(dt); nxHud(); if (pressed.awaken){ pressed.awaken = false; awaken(); } } catch(e){} };
+const _nxDmg = damageEnemy;
+damageEnemy = function(e, dmg, o){
+  o = o || {}; const P = G.P, pv = G.ST && G.ST.passive, player = !!P && (o.src === 'slash' || o.src === 'form' || o.fist);
+  if (player && awakeOn()) dmg *= 1.35;
+  if (player && pv === 'void' && isBoss(e)) dmg *= 1.15;
+  const hp0 = e ? e.hp : 0, r = _nxDmg(e, dmg, o);
+  try {
+    if (e && player && !e.remote && !e.shadow && e.hp < hp0){
+      if (!awakeOn()) NX.awk = Math.min(100, NX.awk + (o.src === 'form' ? 1.2 : 2.2) + (e.dead ? 6 : 0));
+      if (o.src === 'slash' || o.fist){
+        NX.hits++;
+        if (pv === 'void' && !e.dead && !isBoss(e)) e.x += sign(P.x - e.x)*10;
+        if (pv === 'sakura' && NX.hits % 5 === 0) NX.proj.push({ k:'petal', x:P.x + P.face*30, y:P.y - 42, vx:P.face*950, vy:-30, t:0, life:0.6, r:24, dmg:16*(G.ST.slashMult || 1), o:{ kb:80, src:'slash' }, set:new Set([e]) });
+        if (pv === 'dragon' && Math.random() < 0.1 && !e.dead){ G.bolts.push({ x1:e.x, y1:-150, x2:e.x, y2:e.y - 40*e.size, col:'#3FE0FF', life:0.25 }); sfx('zap');
+          nxLater(0.05, () => { if (!e.dead) _nxDmg(e, 30*(G.ST.slashMult || 1), { kb:60, src:'form', stun:0.3 }); }); }
+      }
+    }
+  } catch(_){}
+  return r;
+};
+const _nxTry = tryForm;
+tryForm = function(i){
+  const P = G.P, f0 = P && P.form, b0 = P ? P.breath : 0;
+  _nxTry(i);
+  if (P && P.form && P.form !== f0 && awakeOn() && P.breath < b0) P.breath += (b0 - P.breath)*0.5;   // awakened: forms cost half
+};
+const _nxRender = render;
+render = function(){
+  _nxRender();
+  try { nxForeground(); nxGrade(); } catch(e){}
 };
 
 requestAnimationFrame(frame);
