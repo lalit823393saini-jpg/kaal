@@ -8250,7 +8250,8 @@ function updateEnemy(e, dt){
   if (e.lowG > 0) e.lowG -= dt;
   if (e.rootT > 0) e.vx = lerp(e.vx, 0, Math.min(1, dt*12));
   // a body flung hard bowls through the others
-  if (Math.abs(e.vx) > 330 && e.bumpCd <= 0){
+  const selfMove = e.state === 'special' || e.state === 'leap' || e.state === 'swing' || e.state === 'windup' || e.state === 'chase' || e.state === 'approach';   // its own charge or dash is an attack on you, not a body thrown into its friends
+  if (Math.abs(e.vx) > 330 && e.bumpCd <= 0 && !selfMove && !e.remote){
     for (const o2 of G.E){
       if (o2 === e || o2.dead || o2.bumpCd > 0) continue;
       if (Math.abs(o2.x - e.x) > 26*(e.size+o2.size)*0.5 || Math.abs(o2.y - e.y) > 60) continue;
